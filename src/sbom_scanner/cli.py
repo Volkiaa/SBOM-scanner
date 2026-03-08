@@ -8,6 +8,7 @@ from pathlib import Path
 from sbom_scanner import __version__
 from sbom_scanner.generator.cyclonedx import generate_sbom
 from sbom_scanner.models.component import Component
+from sbom_scanner.osv.cache import VulnerabilityCache
 from sbom_scanner.parsers import (
     parse_cargo_lock,
     parse_gradle_project,
@@ -68,6 +69,20 @@ Examples:
         action="store_true",
         default=False,
         help="Include transitive dependencies in the SBOM (default: direct only).",
+    )
+
+    parser.add_argument(
+        "--cache-stats",
+        action="store_true",
+        default=False,
+        help="Show vulnerability cache statistics and exit.",
+    )
+
+    parser.add_argument(
+        "--clear-cache",
+        action="store_true",
+        default=False,
+        help="Clear the vulnerability cache and exit.",
     )
 
     return parser
@@ -170,6 +185,34 @@ def parse_lockfile(lockfile_path: Path) -> list[Component]:
         return []
 
 
+def handle_cache_stats() -> int:
+    """Handle --cache-stats flag.
+
+    Returns:
+        Exit code (0 for success).
+    """
+    cache = VulnerabilityCache()
+    stats = cache.get_stats()
+    print(stats)
+    cache.close()
+    return 0
+
+
+def handle_clear_cache() -> int:
+    """Handle --clear-cache flag.
+
+    Returns:
+        Exit code (0 for success).
+    """
+    cache = VulnerabilityCache()
+    stats_before = cache.get_stats()
+    cache.clear()
+    print(f"Cache cleared successfully.")
+    print(f"Removed {stats_before.package_count} packages and {stats_before.vulnerability_count} vulnerabilities.")
+    cache.close()
+    return 0
+
+
 def main(args: list[str] | None = None) -> int:
     """Main entry point for the CLI.
 
@@ -181,6 +224,13 @@ def main(args: list[str] | None = None) -> int:
     """
     parser = create_parser()
     parsed_args = parser.parse_args(args)
+
+    # Handle cache-related flags first
+    if parsed_args.cache_stats:
+        return handle_cache_stats()
+
+    if parsed_args.clear_cache:
+        return handle_clear_cache()
 
     # Validate the path
     scan_path = validate_path(parsed_args.path)

@@ -160,3 +160,58 @@ class TestCLIOutput:
         assert "required" not in (result.stdout + result.stderr).lower() or "argument" not in (
             result.stdout + result.stderr
         ).lower()
+
+
+class TestCLICacheStats:
+    """Tests for --cache-stats flag."""
+
+    def test_cache_stats_shows_statistics(self, tmp_path):
+        """Running 'sbom-scanner --cache-stats' displays cache statistics."""
+        result = subprocess.run(
+            [sys.executable, "-m", "sbom_scanner", "--cache-stats"],
+            capture_output=True,
+            text=True,
+            cwd=str(tmp_path),
+        )
+        assert result.returncode == 0
+        assert "cache" in result.stdout.lower()
+        assert "packages cached" in result.stdout.lower()
+
+    def test_cache_stats_exits_immediately(self, tmp_path):
+        """--cache-stats exits immediately without scanning."""
+        result = subprocess.run(
+            [sys.executable, "-m", "sbom_scanner", "--cache-stats"],
+            capture_output=True,
+            text=True,
+            cwd=str(tmp_path),
+        )
+        # Should not show "No lockfiles found" or scan-related messages
+        assert result.returncode == 0
+        assert "lockfiles" not in result.stdout.lower()
+
+
+class TestCLIClearCache:
+    """Tests for --clear-cache flag."""
+
+    def test_clear_cache_shows_success_message(self, tmp_path):
+        """Running 'sbom-scanner --clear-cache' shows success message."""
+        result = subprocess.run(
+            [sys.executable, "-m", "sbom_scanner", "--clear-cache"],
+            capture_output=True,
+            text=True,
+            cwd=str(tmp_path),
+        )
+        assert result.returncode == 0
+        assert "cleared" in result.stdout.lower()
+
+    def test_clear_cache_exits_immediately(self, tmp_path):
+        """--clear-cache exits immediately without scanning."""
+        result = subprocess.run(
+            [sys.executable, "-m", "sbom_scanner", "--clear-cache"],
+            capture_output=True,
+            text=True,
+            cwd=str(tmp_path),
+        )
+        # Should not show "No lockfiles found" or scan-related messages
+        assert result.returncode == 0
+        assert "lockfiles" not in result.stdout.lower()
