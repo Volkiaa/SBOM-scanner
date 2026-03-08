@@ -1,0 +1,11 @@
+README.md
+pyproject.toml
+src/sbom_scanner/__init__.py
+src/sbom_scanner/cli.py
+src/sbom_scanner.egg-info/PKG-INFO
+src/sbom_scanner.egg-info/SOURCES.txt
+src/sbom_scanner.egg-info/dependency_links.txt
+src/sbom_scanner.egg-info/entry_points.txt
+src/sbom_scanner.egg-info/requires.txt
+src/sbom_scanner.egg-info/top_level.txt
+tests/test_cli.py

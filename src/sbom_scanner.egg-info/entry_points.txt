@@ -1,0 +1,2 @@
+[console_scripts]
+sbom-scanner = sbom_scanner.cli:main

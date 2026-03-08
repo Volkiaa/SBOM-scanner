@@ -1,0 +1,106 @@
+Metadata-Version: 2.4
+Name: sbom-scanner
+Version: 0.1.0
+Summary: A CLI tool for generating CycloneDX SBOMs and vulnerability reports
+Author: SBOM Scanner Team
+License: MIT
+Project-URL: Homepage, https://github.com/sbom-scanner/sbom-scanner
+Project-URL: Repository, https://github.com/sbom-scanner/sbom-scanner
+Project-URL: Issues, https://github.com/sbom-scanner/sbom-scanner/issues
+Keywords: sbom,cyclonedx,vulnerability,security,dependencies
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Programming Language :: Python :: 3.13
+Classifier: Programming Language :: Python :: 3.14
+Classifier: Topic :: Security
+Classifier: Topic :: Software Development :: Build Tools
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: requests>=2.31.0
+Requires-Dist: toml>=0.10.2
+Provides-Extra: dev
+Requires-Dist: pytest>=7.4.0; extra == "dev"
+Requires-Dist: pytest-cov>=4.1.0; extra == "dev"
+Requires-Dist: mypy>=1.5.0; extra == "dev"
+Requires-Dist: ruff>=0.1.0; extra == "dev"
+
+# SBOM Scanner
+
+A Python CLI tool that scans repositories for dependency lockfiles, generates CycloneDX v1.6 SBOMs, queries OSV.dev for vulnerabilities, and produces actionable Markdown reports.
+
+## Features
+
+- **Multi-ecosystem support**: npm, pip, Cargo, Maven/Gradle, NuGet
+- **CycloneDX v1.6 SBOM generation**
+- **OSV.dev vulnerability correlation**
+- **SQLite caching** for vulnerability data
+- **Markdown report generation**
+
+## Quick Start
+
+### Using Docker
+
+```bash
+# Build the Docker image
+docker build -t sbom-scanner .
+
+# Run scanner on current directory
+docker run --rm -v $(pwd):/scan sbom-scanner
+
+# Show help
+docker run --rm sbom-scanner --help
+```
+
+### Local Installation
+
+```bash
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install in development mode
+pip install -e ".[dev]"
+
+# Run tests
+pytest tests/ -v
+
+# Run scanner
+sbom-scanner --help
+```
+
+## Usage
+
+```bash
+# Scan current directory
+sbom-scanner
+
+# Scan specific path
+sbom-scanner --path /path/to/project
+
+# Specify output file
+sbom-scanner --output sbom.json
+
+# Show version
+sbom-scanner --version
+```
+
+## Project Structure
+
+```
+src/sbom_scanner/
+├── __init__.py
+├── cli.py           # CLI argument parsing
+├── scanner.py       # Main orchestration
+├── parsers/         # Lockfile parsers
+├── osv/             # OSV API client
+├── models/          # Data models
+├── generator/       # Output generation
+└── scorer/          # Severity scoring
+```
+
+## License
+
+MIT License

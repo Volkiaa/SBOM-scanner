@@ -1,0 +1,8 @@
+commands:
+  install: pip install -e ".[dev]"
+  typecheck: mypy src/sbom_scanner/ --ignore-missing-imports
+  build: python -m build
+  test: python -m pytest tests/ -v
+  lint: ruff check src/ tests/
+
+services: {}
