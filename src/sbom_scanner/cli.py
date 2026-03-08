@@ -9,6 +9,7 @@ from sbom_scanner import __version__
 from sbom_scanner.generator.cyclonedx import generate_sbom
 from sbom_scanner.models.component import Component
 from sbom_scanner.osv.cache import VulnerabilityCache
+from sbom_scanner.scorer.severity import SeverityRating
 from sbom_scanner.parsers import (
     parse_cargo_lock,
     parse_gradle_project,
@@ -83,6 +84,15 @@ Examples:
         action="store_true",
         default=False,
         help="Clear the vulnerability cache and exit.",
+    )
+
+    parser.add_argument(
+        "--min-severity",
+        type=str,
+        default=None,
+        choices=["critical", "high", "medium", "low", "none"],
+        metavar="LEVEL",
+        help="Filter vulnerabilities by minimum severity level (critical, high, medium, low, none).",
     )
 
     return parser

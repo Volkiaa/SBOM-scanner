@@ -215,3 +215,41 @@ class TestCLIClearCache:
         # Should not show "No lockfiles found" or scan-related messages
         assert result.returncode == 0
         assert "lockfiles" not in result.stdout.lower()
+
+
+class TestCLIMinSeverity:
+    """Tests for --min-severity flag."""
+
+    def test_min_severity_accepted_in_help(self):
+        """--min-severity flag is documented in help output."""
+        result = subprocess.run(
+            [sys.executable, "-m", "sbom_scanner", "--help"],
+            capture_output=True,
+            text=True,
+            cwd=str(Path(__file__).parent.parent),
+        )
+        assert result.returncode == 0
+        assert "--min-severity" in result.stdout
+
+    def test_min_severity_accepts_valid_values(self, tmp_path: Path):
+        """--min-severity accepts valid severity levels (critical, high, medium, low, none)."""
+        for level in ["critical", "high", "medium", "low", "none"]:
+            result = subprocess.run(
+                [sys.executable, "-m", "sbom_scanner", "--min-severity", level],
+                capture_output=True,
+                text=True,
+                cwd=str(tmp_path),
+            )
+            # Should not error due to invalid choice
+            assert "invalid choice" not in (result.stdout + result.stderr).lower()
+
+    def test_min_severity_rejects_invalid_values(self, tmp_path: Path):
+        """--min-severity rejects invalid severity levels."""
+        result = subprocess.run(
+            [sys.executable, "-m", "sbom_scanner", "--min-severity", "invalid"],
+            capture_output=True,
+            text=True,
+            cwd=str(tmp_path),
+        )
+        assert result.returncode == 2
+        assert "invalid choice" in (result.stdout + result.stderr).lower()
