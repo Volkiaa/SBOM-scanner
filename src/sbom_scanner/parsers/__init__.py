@@ -19,6 +19,15 @@ from sbom_scanner.parsers.npm import (
     parse_package_lock,
     parse_yarn_lock,
 )
+from sbom_scanner.parsers.nuget import (
+    Component as NuGetComponent,
+    ParseError as NuGetParseError,
+    aggregate_solution_dependencies,
+    find_nuget_projects,
+    parse_nuget_project,
+    parse_packages_lock,
+    parse_project_assets,
+)
 from sbom_scanner.parsers.pip import (
     Component as PipComponent,
     ParseError as PipParseError,
@@ -37,6 +46,7 @@ __all__ = [
     "PipComponent",
     "CargoComponent",
     "JavaComponent",
+    "NuGetComponent",
     "parse_package_lock",
     "parse_yarn_lock",
     "parse_requirements_txt",
@@ -48,4 +58,9 @@ __all__ = [
     "parse_gradle_lockfile",
     "parse_maven_project",
     "parse_gradle_project",
+    "parse_packages_lock",
+    "parse_project_assets",
+    "parse_nuget_project",
+    "find_nuget_projects",
+    "aggregate_solution_dependencies",
 ]
