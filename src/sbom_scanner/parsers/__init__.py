@@ -4,14 +4,24 @@ from sbom_scanner.parsers.cargo import (
     Component as CargoComponent,
     parse_cargo_lock,
 )
+from sbom_scanner.parsers.java import (
+    Component as JavaComponent,
+    ParseError,
+    parse_build_gradle,
+    parse_gradle_lockfile,
+    parse_gradle_project,
+    parse_maven_project,
+    parse_pom_xml,
+)
 from sbom_scanner.parsers.npm import (
     Component as NpmComponent,
-    ParseError,
+    ParseError as NpmParseError,
     parse_package_lock,
     parse_yarn_lock,
 )
 from sbom_scanner.parsers.pip import (
     Component as PipComponent,
+    ParseError as PipParseError,
     parse_requirements_txt,
     parse_pipfile_lock,
     parse_poetry_lock,
@@ -26,10 +36,16 @@ __all__ = [
     "NpmComponent",
     "PipComponent",
     "CargoComponent",
+    "JavaComponent",
     "parse_package_lock",
     "parse_yarn_lock",
     "parse_requirements_txt",
     "parse_pipfile_lock",
     "parse_poetry_lock",
     "parse_cargo_lock",
+    "parse_pom_xml",
+    "parse_build_gradle",
+    "parse_gradle_lockfile",
+    "parse_maven_project",
+    "parse_gradle_project",
 ]

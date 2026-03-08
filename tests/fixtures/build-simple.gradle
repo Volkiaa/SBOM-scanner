@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.example'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Implementation dependencies
+    implementation 'org.springframework.boot:spring-boot-starter-web:3.2.0'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.3'
+
+    // API dependency
+    api 'org.apache.commons:commons-lang3:3.13.0'
+
+    // Runtime dependency
+    runtimeOnly 'mysql:mysql-connector-java:8.0.33'
+
+    // Compile only (provided)
+    compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
+
+    // Test dependencies
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
