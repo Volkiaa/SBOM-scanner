@@ -32,6 +32,7 @@ class Component:
         integrity: Optional integrity hash (SHA-512, SHA-1, etc.)
         resolved: Optional resolved URL
         is_direct: Whether this is a direct dependency (from package.json)
+        is_transitive: Whether this is a transitive dependency
         dependencies: List of dependency package names
         is_workspace: Whether this is a workspace package
     """
@@ -43,6 +44,7 @@ class Component:
     integrity: str | None = None
     resolved: str | None = None
     is_direct: bool = False
+    is_transitive: bool = False
     dependencies: list[str] = field(default_factory=list)
     is_workspace: bool = False
 
@@ -231,12 +233,16 @@ def _parse_packages_v3(
         component_map[name] = component
 
     # Update transitive status based on dependency graph
-    # If a package is depended on by a direct dependency, it's transitive
+    # If a package is not a direct dependency, mark it as transitive
     for component in components:
+        if not component.is_direct and not component.is_workspace:
+            component.is_transitive = True
+        # Also mark as transitive if it's depended on by a direct dependency
+        # but not itself a direct dependency
         if not component.is_direct:
             for other in components:
                 if other.is_direct and component.name in other.dependencies:
-                    component.is_direct = False  # Confirmed transitive
+                    component.is_transitive = True
                     break
 
     return components
@@ -286,6 +292,7 @@ def _parse_packages_v2(
             integrity=_extract_integrity(dep_data) or _extract_integrity(pkg_data),
             resolved=dep_data.get("resolved") or pkg_data.get("resolved"),
             is_direct=is_direct,
+            is_transitive=not is_direct,
             dependencies=requires,
         )
 

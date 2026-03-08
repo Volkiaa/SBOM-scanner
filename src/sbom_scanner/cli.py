@@ -63,6 +63,13 @@ Examples:
         help="Output file path for the SBOM (default: stdout).",
     )
 
+    parser.add_argument(
+        "--include-transitive",
+        action="store_true",
+        default=False,
+        help="Include transitive dependencies in the SBOM (default: direct only).",
+    )
+
     return parser
 
 
@@ -238,6 +245,24 @@ def main(args: list[str] | None = None) -> int:
         lockfile_count=len(lockfiles),
         project_count=parsed_count,
     )
+
+    # Filter components based on --include-transitive flag
+    if not parsed_args.include_transitive:
+        # Filter out transitive dependencies
+        # Keep: direct dependencies, workspace packages, and project references
+        filtered_components = [
+            c for c in all_components
+            if c.is_direct or c.is_workspace or c.dependency_type in ("Direct", "Project")
+        ]
+        all_components = filtered_components
+
+        # Regenerate SBOM with filtered components
+        result = generate_sbom(
+            components=all_components,
+            scanned_path=scan_path,
+            lockfile_count=len(lockfiles),
+            project_count=parsed_count,
+        )
 
     # Output the SBOM
     sbom_json = json.dumps(result["bom"], indent=2, default=str)
