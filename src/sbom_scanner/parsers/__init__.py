@@ -1,15 +1,29 @@
 """Parsers for various lockfile formats."""
 
 from sbom_scanner.parsers.npm import (
-    Component,
+    Component as NpmComponent,
     ParseError,
     parse_package_lock,
     parse_yarn_lock,
 )
+from sbom_scanner.parsers.pip import (
+    Component as PipComponent,
+    parse_requirements_txt,
+    parse_pipfile_lock,
+    parse_poetry_lock,
+)
+
+# Re-export for backward compatibility
+Component = NpmComponent
 
 __all__ = [
     "Component",
     "ParseError",
+    "NpmComponent",
+    "PipComponent",
     "parse_package_lock",
     "parse_yarn_lock",
+    "parse_requirements_txt",
+    "parse_pipfile_lock",
+    "parse_poetry_lock",
 ]

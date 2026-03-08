@@ -1,0 +1,12 @@
+{
+    "_meta": {
+        "hash": {
+            "sha256": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+        },
+        "pipfile-spec": 6,
+        "requires": {},
+        "sources": []
+    },
+    "default": {},
+    "develop": {}
+}

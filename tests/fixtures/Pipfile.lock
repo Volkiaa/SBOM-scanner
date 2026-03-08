@@ -1,0 +1,58 @@
+{
+    "_meta": {
+        "hash": {
+            "sha256": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+        },
+        "pipfile-spec": 6,
+        "requires": {
+            "python_version": "3.9"
+        },
+        "sources": [
+            {
+                "name": "pypi",
+                "url": "https://pypi.org/simple",
+                "verify_ssl": true
+            }
+        ]
+    },
+    "default": {
+        "requests": {
+            "hashes": [
+                "sha256:bc7861137fbce630f17b03d3ad02ad0bf78c12b0e7f3d2ea4c123e5e5f1f6d5c",
+                "sha256:d618367c8615933d7a7d1e1d0e6e6f5e4d3c2b1a9f8e7d6c5b4a3928170654"
+            ],
+            "index": "pypi",
+            "version": "==2.28.0"
+        },
+        "flask": {
+            "hashes": [
+                "sha256:1c4c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c"
+            ],
+            "index": "pypi",
+            "version": "==2.0.1"
+        },
+        "urllib3": {
+            "hashes": [
+                "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+            ],
+            "markers": "python_version >= '3.6'",
+            "version": "==1.26.9"
+        }
+    },
+    "develop": {
+        "pytest": {
+            "hashes": [
+                "sha256:4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+            ],
+            "index": "pypi",
+            "version": "==7.0.0"
+        },
+        "pytest-cov": {
+            "hashes": [
+                "sha256:5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f"
+            ],
+            "index": "pypi",
+            "version": "==3.0.0"
+        }
+    }
+}

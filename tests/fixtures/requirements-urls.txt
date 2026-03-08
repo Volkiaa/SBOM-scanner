@@ -1,0 +1,4 @@
+# URL-based dependencies
+git+https://github.com/example/package.git#egg=example-package
+https://github.com/user/repo/archive/main.zip
+requests==2.28.0

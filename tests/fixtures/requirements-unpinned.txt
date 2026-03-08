@@ -1,0 +1,5 @@
+# Mixed pinned and unpinned
+requests==2.28.0
+unpinned-pkg
+another-unpinned>=1.0
+flask==2.0.1

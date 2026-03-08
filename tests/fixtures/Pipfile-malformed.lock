@@ -1,0 +1,11 @@
+{
+    "_meta": {
+        "hash": {
+            "sha256": "invalid
+    },
+    "default": {
+        "broken": {
+            "version": "1.0.0"
+        }
+    }
+}

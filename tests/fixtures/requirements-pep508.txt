@@ -1,0 +1,7 @@
+# PEP 508 version specifiers
+requests==2.28.0
+django>=3.0,<4.0
+numpy~=1.21.0
+pytest!=6.0.0
+setuptools>=40.0.0
+coverage<6.0
