@@ -17,6 +17,9 @@ if TYPE_CHECKING:
     from sbom_scanner.osv.models import OSVVulnerability
     from sbom_scanner.scorer.severity import SeverityRating
 
+# Import attribution for transitive dependency path tracing
+from sbom_scanner.generator.attribution import AttributionTracer
+
 
 @dataclass
 class SeverityBadge:
@@ -121,7 +124,7 @@ class ReportGenerator:
 
         # Generate vulnerabilities by package
         if vulnerabilities and total_vulns > 0:
-            vulns_section = self.generate_vulnerabilities_by_package(vulnerabilities)
+            vulns_section = self.generate_vulnerabilities_by_package(vulnerabilities, components)
             self.report_lines.append(vulns_section)
             self.report_lines.append("")
 
@@ -302,16 +305,23 @@ class ReportGenerator:
     def generate_vulnerabilities_by_package(
         self,
         vulnerabilities: list[tuple["Component", list["OSVVulnerability"]]],
+        components: list["Component"] | None = None,
     ) -> str:
         """Generate vulnerabilities grouped by package.
 
         Args:
             vulnerabilities: Mapping of components to their vulnerabilities.
+            components: Optional full list of components for attribution tracing.
 
         Returns:
             Vulnerabilities section as Markdown string.
         """
         lines = ["## Vulnerabilities by Package", ""]
+
+        # Build attribution tracer if components provided
+        tracer: AttributionTracer | None = None
+        if components:
+            tracer = AttributionTracer(components)
 
         # Sort components by name for consistent ordering
         sorted_items = sorted(
@@ -332,8 +342,14 @@ class ReportGenerator:
             lines.append(f"**Ecosystem:** {eco_display}")
             lines.append(f"**Dependency Type:** {dep_type}")
 
-            # Show dependency path for transitive deps
-            if component.is_transitive and component.dependencies:
+            # Show dependency path for transitive deps using attribution tracer
+            if tracer and not component.is_direct:
+                path = tracer.get_path_for_component(component.name)
+                if path and path.is_transitive:
+                    via_str = path.format_via()
+                    lines.append(f"**Via:** {via_str}")
+            elif component.is_transitive and component.dependencies:
+                # Fallback to simple dependency list
                 path = " > ".join(component.dependencies[:3])  # Limit depth
                 lines.append(f"**Via:** {path}")
 
