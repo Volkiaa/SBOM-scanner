@@ -28,6 +28,7 @@ keywords = ["sbom", "cyclonedx", "vulnerability", "security", "dependencies"]
 dependencies = [
     "requests>=2.31.0",
     "toml>=0.10.2",
+    "packaging>=24.0",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +37,7 @@ dev = [
     "pytest-cov>=4.1.0",
     "mypy>=1.5.0",
     "ruff>=0.1.0",
+    "pyinstaller>=6.0.0",
 ]
 
 [project.scripts]

@@ -7,9 +7,12 @@ from pathlib import Path
 
 from sbom_scanner import __version__
 from sbom_scanner.generator.cyclonedx import generate_sbom
+from sbom_scanner.generator.report import ReportGenerator
 from sbom_scanner.models.component import Component
 from sbom_scanner.osv.cache import VulnerabilityCache
-from sbom_scanner.scorer.severity import SeverityRating
+from sbom_scanner.osv.client import OSVClient, OSVVulnerability
+from sbom_scanner.scorer.severity import SeverityRating, filter_by_min_severity
+from sbom_scanner.version import VersionMatcher
 from sbom_scanner.parsers import (
     parse_cargo_lock,
     parse_gradle_project,
@@ -93,6 +96,29 @@ Examples:
         choices=["critical", "high", "medium", "low", "none"],
         metavar="LEVEL",
         help="Filter vulnerabilities by minimum severity level (critical, high, medium, low, none).",
+    )
+
+    parser.add_argument(
+        "--vulnerability-report",
+        action="store_true",
+        default=False,
+        help="Query OSV.dev for vulnerabilities and generate Markdown report.",
+    )
+
+    parser.add_argument(
+        "--formats",
+        type=str,
+        default="json",
+        metavar="FORMATS",
+        help="Output formats: json, md, or both (comma-separated, default: json).",
+    )
+
+    parser.add_argument(
+        "path_posix",
+        nargs="?",
+        type=Path,
+        default=None,
+        help="Path to project (alternative to --path flag).",
     )
 
     return parser
@@ -223,6 +249,92 @@ def handle_clear_cache() -> int:
     return 0
 
 
+def query_vulnerabilities(components: list[Component]) -> dict[Component, list[OSVVulnerability]]:
+    """Query OSV API for vulnerabilities in all components.
+
+    Args:
+        components: List of components to check.
+
+    Returns:
+        Dictionary mapping component to list of vulnerabilities.
+    """
+    from sbom_scanner.version import VersionMatcher
+    
+    client = OSVClient()
+    cache = VulnerabilityCache()
+    
+    print("Querying OSV.dev for vulnerabilities...", file=sys.stderr)
+    
+    # Query OSV for all components - returns dict keyed by purl
+    vuln_results: dict[str, list[OSVVulnerability]] = client.query_components(components)
+    
+    # Create purl to component mapping
+    component_map = {c.purl: c for c in components}
+    
+    # Match versions and build vulnerability map
+    vuln_map: dict[Component, list[OSVVulnerability]] = {}
+    for purl, vulns in vuln_results.items():
+        if purl not in component_map:
+            continue
+            
+        component = component_map[purl]
+        # Create matcher for this component's ecosystem
+        matcher = VersionMatcher(component.ecosystem)
+        component_vulns = []
+        for vuln in vulns:
+            # Check if component version is affected
+            for affected in vuln.affected:
+                if affected.matches_version(component.version, matcher):
+                    component_vulns.append(vuln)
+                    break
+        
+        if component_vulns:
+            vuln_map[component] = component_vulns
+    
+    cache.close()
+    print(f"Found vulnerabilities in {len(vuln_map)} package(s).", file=sys.stderr)
+    return vuln_map
+
+
+def generate_report(
+    vuln_map: dict[Component, list[OSVVulnerability]],
+    components: list[Component],
+    output_path: Path | None,
+    sbom_source: str
+) -> Path:
+    """Generate Markdown vulnerability report.
+
+    Args:
+        vuln_map: Dictionary mapping components to vulnerabilities.
+        components: All scanned components.
+        output_path: Output file path (default: vulnerability-report.md).
+        sbom_source: Source SBOM file path or 'stdout'.
+
+    Returns:
+        Path to generated report.
+    """
+    generator = ReportGenerator()
+    
+    # Determine output path
+    if output_path is None:
+        output_path = Path("vulnerability-report.md")
+    
+    # Convert vuln_map to list of tuples for the generator
+    vuln_list = list(vuln_map.items())
+    
+    # Generate report
+    report_content = generator.generate(
+        scanned_path=Path.cwd(),
+        components=components,
+        vulnerabilities=vuln_list
+    )
+    
+    # Write to file
+    output_path.write_text(report_content, encoding="utf-8")
+    
+    return output_path
+
+
 def main(args: list[str] | None = None) -> int:
     """Main entry point for the CLI.
 
@@ -242,8 +354,9 @@ def main(args: list[str] | None = None) -> int:
     if parsed_args.clear_cache:
         return handle_clear_cache()
 
-    # Validate the path
-    scan_path = validate_path(parsed_args.path)
+    # Validate the path (support both --path and positional argument)
+    scan_path = parsed_args.path_posix if parsed_args.path_posix else parsed_args.path
+    scan_path = validate_path(scan_path)
 
     # Find lockfiles
     lockfiles = find_lockfiles(scan_path)
@@ -324,17 +437,29 @@ def main(args: list[str] | None = None) -> int:
             project_count=parsed_count,
         )
 
-    # Output the SBOM
+    # Parse output formats (json, md, or both)
+    formats = [f.strip().lower() for f in parsed_args.formats.split(",")]
+    generate_json = "json" in formats or not parsed_args.vulnerability_report
+    generate_md = "md" in formats or parsed_args.vulnerability_report
+
+    # Output the SBOM (if json format requested or no vulnerability report)
     sbom_json = json.dumps(result["bom"], indent=2, default=str)
 
-    if parsed_args.output:
-        # Write to file
-        with open(parsed_args.output, "w", encoding="utf-8") as f:
-            f.write(sbom_json)
-        print(f"SBOM written to {parsed_args.output}")
-    else:
-        # Output to stdout
-        print(sbom_json)
+    if generate_json:
+        if parsed_args.output:
+            # Write to file
+            output_path = parsed_args.output
+            # Handle directory paths - append default filename
+            if output_path.is_dir() or str(output_path).endswith('/'):
+                output_path = output_path / 'sbom-output'
+            if output_path.suffix != ".json":
+                output_path = output_path.with_suffix(".json")
+            with open(output_path, "w", encoding="utf-8") as f:
+                f.write(sbom_json)
+            print(f"SBOM written to {output_path}")
+        else:
+            # Output to stdout
+            print(sbom_json)
 
     # Print summary
     summary = result["summary"]
@@ -344,6 +469,41 @@ def main(args: list[str] | None = None) -> int:
         f"generated {summary['components_generated']} component(s).",
         file=sys.stderr,
     )
+
+    # Generate vulnerability report if md format or --vulnerability-report requested
+    if generate_md:
+        # Query OSV for vulnerabilities
+        vuln_map = query_vulnerabilities(all_components)
+        
+        # Filter by severity if requested
+        if parsed_args.min_severity:
+            min_severity = SeverityRating.from_string(parsed_args.min_severity)
+            # Filter vuln_map by severity
+            filtered_vuln_map = {}
+            for purl, vulns in vuln_map.items():
+                filtered_vulns = filter_by_min_severity(vulns, min_severity)
+                if filtered_vulns:
+                    filtered_vuln_map[purl] = filtered_vulns
+            vuln_map = filtered_vuln_map
+        
+        # Determine output path for report
+        report_output = None
+        if parsed_args.output:
+            # Use same directory as SBOM output, change extension to .md
+            report_output = parsed_args.output
+            # Handle directory paths - append default filename
+            if report_output.is_dir() or str(report_output).endswith('/'):
+                report_output = report_output / 'sbom-output'
+            report_output = report_output.with_suffix(".md")
+        
+        # Generate report
+        report_path = generate_report(
+            vuln_map=vuln_map,
+            components=all_components,
+            output_path=report_output,
+            sbom_source=parsed_args.output.name if parsed_args.output else "stdout"
+        )
+        print(f"Vulnerability report written to {report_path}", file=sys.stderr)
 
     return 0
 
